@@ -36,6 +36,23 @@ jobs:
         env:
           KEY: ${{ secrets.PRIVATE_SOURCE_TOKEN }}
         run: '[ -n "$KEY" ] || { echo "::error::Add the secret PRIVATE_SOURCE_TOKEN (read-only key to iug-attendance-pro)"; exit 1; }'
+      # the product page's «what is new» comes from releases.json: no release without its notes there
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: site
+          persist-credentials: false
+      - name: The product page names this release (releases.json)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          v = os.environ["VERSION"].lstrip("vV")
+          got = [r for r in json.load(open("site/releases.json", encoding="utf-8"))["releases"] if r.get("version") == v]
+          if not got or not got[0].get("title") or not got[0].get("notes"):
+              print(f"::error::Add {v} (title and notes) to releases.json first: the product page shows it")
+              sys.exit(1)
+          PY
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: abdulrahmanahmedelabed-prog/iug-attendance-pro
@@ -53,7 +70,7 @@ jobs:
           python -m pip install -q -r requirements-dev.txt
           python -m pytest -q --tb=no -rf -p no:warnings -p no:faulthandler tests
       - if: always()
-        run: rm -rf src
+        run: rm -rf src site
 
   build:
     needs: tests
