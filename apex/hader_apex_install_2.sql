@@ -572,7 +572,7 @@ CREATE OR REPLACE PACKAGE HDR_CORE AS
   TYPE t_kv IS TABLE OF NVARCHAR2(4000) INDEX BY VARCHAR2(60);
 
   -- the Hader release these objects belong to: the APEX app warns when it is newer than them
-  c_version CONSTANT VARCHAR2(20) := '2.4.39';
+  c_version CONSTANT VARCHAR2(20) := '2.4.40';
 
   -- TRUE while a terminal's upload is stored: the change triggers stay quiet (the upload distributes
   -- what it changes itself and marks its own days)
@@ -770,7 +770,8 @@ CREATE OR REPLACE PACKAGE HDR_ALERTS AS
 
   -- the pages of APEX app 141 a notification opens
   PAGE_DASHBOARD CONSTANT NUMBER := 1;
-  PAGE_DEVICES   CONSTANT NUMBER := 6;
+  PAGE_DEVICES   CONSTANT NUMBER := 161;    -- the terminals' list (page 6 is gone, 161 does its job)
+  PAGE_COMMANDS  CONSTANT NUMBER := 33;     -- the terminals' commands
   PAGE_LEAVES    CONSTANT NUMBER := 11;
   PAGE_OVERTIME  CONSTANT NUMBER := 28;
   PAGE_MANUAL    CONSTANT NUMBER := 30;
@@ -783,7 +784,8 @@ CREATE OR REPLACE PACKAGE HDR_ALERTS AS
   FUNCTION body (p_kind IN VARCHAR2, p_name IN NVARCHAR2 DEFAULT NULL, p_time IN VARCHAR2 DEFAULT NULL,
                  p_minutes IN NUMBER DEFAULT NULL, p_device IN NVARCHAR2 DEFAULT NULL, p_what IN NVARCHAR2 DEFAULT NULL,
                  p_when IN NVARCHAR2 DEFAULT NULL, p_present IN NUMBER DEFAULT NULL, p_expected IN NUMBER DEFAULT NULL,
-                 p_late IN NUMBER DEFAULT NULL, p_absent IN NUMBER DEFAULT NULL, p_offline IN NUMBER DEFAULT NULL)
+                 p_late IN NUMBER DEFAULT NULL, p_absent IN NUMBER DEFAULT NULL, p_offline IN NUMBER DEFAULT NULL,
+                 p_count IN NUMBER DEFAULT NULL)
     RETURN NVARCHAR2;
 
   -- an absence or a missing check-out is told this many minutes after the shift begins / ends at the earliest
@@ -1120,7 +1122,9 @@ CREATE OR REPLACE PACKAGE HDR_UI AS
   PROCEDURE account_save (p_user IN VARCHAR2, p_username IN VARCHAR2, p_full_name IN NVARCHAR2, p_emp_code IN VARCHAR2,
                           p_permissions IN VARCHAR2, p_active IN VARCHAR2 DEFAULT 'Y', p_role IN NVARCHAR2 DEFAULT NULL);
   PROCEDURE account_delete (p_user IN VARCHAR2, p_username IN VARCHAR2);
-  FUNCTION account_of (p_username IN VARCHAR2) RETURN VARCHAR2;   -- HADER / APEX / NULL: where the account comes from
+  FUNCTION account_of (p_username IN VARCHAR2) RETURN VARCHAR2;
+  -- report.full_share: a day worked is a full one above this share (%) of its required hours (work_modes)
+  FUNCTION full_share RETURN NUMBER;   -- HADER / APEX / NULL: where the account comes from
   -- Y when the user's role hides this page or report of the program ('page:<route>', 'report:<key>')
   FUNCTION hides (p_user IN VARCHAR2, p_item IN VARCHAR2) RETURN VARCHAR2;
 
