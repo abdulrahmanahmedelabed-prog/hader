@@ -4660,7 +4660,7 @@ CREATE OR REPLACE PACKAGE HDR_CORE AS
   TYPE t_kv IS TABLE OF NVARCHAR2(4000) INDEX BY VARCHAR2(60);
 
   -- the Hader release these objects belong to: the APEX app warns when it is newer than them
-  c_version CONSTANT VARCHAR2(20) := '2.4.47';
+  c_version CONSTANT VARCHAR2(20) := '2.4.48';
 
   -- TRUE while a terminal's upload is stored: the change triggers stay quiet (the upload distributes
   -- what it changes itself and marks its own days)
@@ -8601,6 +8601,38 @@ BEGIN
           CASE WHEN :NEW.STATUS = 'approved' THEN UNISTR('\062A\0645\062A \0627\0644\0645\0648\0627\0641\0642\0629 \0639\0644\0649 \0637\0644\0628\0643') ELSE UNISTR('\0631\064F\0641\0636 \0637\0644\0628\0643') END,
           SUBSTR(UNISTR('\0639\0645\0644 \0625\0636\0627\0641\064A') || ' ' || TO_CHAR(:NEW.START_TIME, 'YYYY-MM-DD HH24:MI') || ' - ' || TO_CHAR(:NEW.END_TIME, 'HH24:MI')
                  || CASE WHEN :NEW.DECISION_NOTE IS NOT NULL THEN UNISTR(' - ') || :NEW.DECISION_NOTE END, 1, 1000));
+END;
+/
+CREATE OR REPLACE TRIGGER HDR_LEAVES_NO_OVERLAP
+FOR INSERT OR UPDATE OF EMP_CODE, START_TIME, END_TIME, STATUS ON HDR_LEAVES
+COMPOUND TRIGGER
+  TYPE t_ids IS TABLE OF HDR_LEAVES.LEAVE_ID%TYPE INDEX BY PLS_INTEGER;
+  g_rows t_ids;
+  AFTER EACH ROW IS
+  BEGIN
+    IF NVL(:NEW.SOURCE, '~') <> 'hr' AND NVL(:NEW.STATUS, '~') <> 'rejected' THEN
+      g_rows(g_rows.COUNT + 1) := :NEW.LEAVE_ID;
+    END IF;
+  END AFTER EACH ROW;
+  AFTER STATEMENT IS
+    n PLS_INTEGER;
+  BEGIN
+    FOR i IN 1 .. g_rows.COUNT LOOP
+      SELECT COUNT(*) INTO n
+        FROM HDR_LEAVES a, HDR_LEAVES b
+       WHERE a.LEAVE_ID = g_rows(i)
+         AND b.LEAVE_ID <> a.LEAVE_ID
+         AND b.EMP_CODE = a.EMP_CODE
+         AND NVL(b.STATUS, '~') <> 'rejected'
+         AND b.START_TIME < a.END_TIME
+         AND b.END_TIME > a.START_TIME;
+      IF n > 0 THEN
+        RAISE_APPLICATION_ERROR(-20664, UNISTR('\0644\0644\0645\0648\0638\0641 \0625\062C\0627\0632\0629 \0641\064A \0646\0641\0633 \0627\0644\0641\062A\0631\0629 \0623\0648 \062A\062A\062F\0627\062E\0644 \0645\0639\0647\0627')
+          || ' / the employee already has leave in that period or overlapping it');
+      END IF;
+    END LOOP;
+    g_rows.DELETE;
+  END AFTER STATEMENT;
 END;
 /
 

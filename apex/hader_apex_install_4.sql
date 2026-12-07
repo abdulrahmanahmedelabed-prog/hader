@@ -1756,6 +1756,38 @@ BEGIN
                  || CASE WHEN :NEW.DECISION_NOTE IS NOT NULL THEN UNISTR(' - ') || :NEW.DECISION_NOTE END, 1, 1000));
 END;
 /
+CREATE OR REPLACE TRIGGER HDR_LEAVES_NO_OVERLAP
+FOR INSERT OR UPDATE OF EMP_CODE, START_TIME, END_TIME, STATUS ON HDR_LEAVES
+COMPOUND TRIGGER
+  TYPE t_ids IS TABLE OF HDR_LEAVES.LEAVE_ID%TYPE INDEX BY PLS_INTEGER;
+  g_rows t_ids;
+  AFTER EACH ROW IS
+  BEGIN
+    IF NVL(:NEW.SOURCE, '~') <> 'hr' AND NVL(:NEW.STATUS, '~') <> 'rejected' THEN
+      g_rows(g_rows.COUNT + 1) := :NEW.LEAVE_ID;
+    END IF;
+  END AFTER EACH ROW;
+  AFTER STATEMENT IS
+    n PLS_INTEGER;
+  BEGIN
+    FOR i IN 1 .. g_rows.COUNT LOOP
+      SELECT COUNT(*) INTO n
+        FROM HDR_LEAVES a, HDR_LEAVES b
+       WHERE a.LEAVE_ID = g_rows(i)
+         AND b.LEAVE_ID <> a.LEAVE_ID
+         AND b.EMP_CODE = a.EMP_CODE
+         AND NVL(b.STATUS, '~') <> 'rejected'
+         AND b.START_TIME < a.END_TIME
+         AND b.END_TIME > a.START_TIME;
+      IF n > 0 THEN
+        RAISE_APPLICATION_ERROR(-20664, UNISTR('\0644\0644\0645\0648\0638\0641 \0625\062C\0627\0632\0629 \0641\064A \0646\0641\0633 \0627\0644\0641\062A\0631\0629 \0623\0648 \062A\062A\062F\0627\062E\0644 \0645\0639\0647\0627')
+          || ' / the employee already has leave in that period or overlapping it');
+      END IF;
+    END LOOP;
+    g_rows.DELETE;
+  END AFTER STATEMENT;
+END;
+/
 
 -- ---------------------------------------------------------------- hdr_scheduler.sql
 BEGIN
