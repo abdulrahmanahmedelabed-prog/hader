@@ -671,7 +671,7 @@ CREATE OR REPLACE PACKAGE HDR_CORE AS
   TYPE t_kv IS TABLE OF NVARCHAR2(4000) INDEX BY VARCHAR2(60);
 
   -- the Hader release these objects belong to: the APEX app warns when it is newer than them
-  c_version CONSTANT VARCHAR2(20) := '2.4.73';
+  c_version CONSTANT VARCHAR2(20) := '2.4.74';
 
   -- TRUE while a terminal's upload is stored: the change triggers stay quiet (the upload distributes
   -- what it changes itself and marks its own days)
@@ -1089,7 +1089,8 @@ CREATE OR REPLACE PACKAGE HDR_UI AS
   -- terminal does not replace it. The functions return how many terminals are told.
   FUNCTION card_photo (p_emp_code IN VARCHAR2) RETURN BLOB;     -- the card picture only
   -- a JPEG named by the employee number (1234.jpg): NULL when taken, otherwise why not
-  FUNCTION card_import (p_file_name IN VARCHAR2, p_data IN BLOB) RETURN VARCHAR2;
+  -- p_keep Y: a card picture chosen before stays ('kept'; a terminal's own is always replaced)
+  FUNCTION card_import (p_file_name IN VARCHAR2, p_data IN BLOB, p_keep IN VARCHAR2 DEFAULT 'N') RETURN VARCHAR2;
   FUNCTION card_from_recognition (p_emp_code IN VARCHAR2, p_bio_type IN NUMBER DEFAULT 9) RETURN NUMBER;
   FUNCTION card_delete (p_emp_code IN VARCHAR2) RETURN NUMBER;  -- the terminals remove theirs too
 
