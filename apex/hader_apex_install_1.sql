@@ -1395,6 +1395,23 @@ BEGIN
       UPDATED_AT  DATE           DEFAULT SYSDATE NOT NULL,
       CONSTRAINT HDR_ROLES_PK PRIMARY KEY (ROLE_NAME))]');
   col('HDR_USERS', 'HIDDEN', 'VARCHAR2(4000)');
+  -- 2.4.86: the audit log: what is changed in APEX (SOURCE APEX: HDR_TRAIL and its triggers) and the program's own
+  -- (SOURCE HADER, copied here by the Hader server). HADER_ID: the entry's number in the program (an entry of APEX
+  -- has it once the program has copied it to its own log)
+  ddl('HDR_AUDIT_LOG', q'[
+    CREATE TABLE HDR_AUDIT_LOG (
+      AUDIT_ID  NUMBER         NOT NULL,
+      LOGGED_AT DATE           DEFAULT SYSDATE NOT NULL,
+      USERNAME  VARCHAR2(255),
+      ACTION    VARCHAR2(40)   NOT NULL,
+      TARGET    VARCHAR2(60),
+      DETAIL    NVARCHAR2(2000),
+      IP        VARCHAR2(50),
+      SOURCE    VARCHAR2(10)   DEFAULT 'APEX' NOT NULL,
+      HADER_ID  NUMBER,
+      CONSTRAINT HDR_AUDIT_LOG_PK PRIMARY KEY (AUDIT_ID))]');
+  ddl('HDR_AUDIT_LOG_IX', 'CREATE INDEX HDR_AUDIT_LOG_IX ON HDR_AUDIT_LOG (LOGGED_AT)');
+  ddl('HDR_AUDIT_LOG_SRC_IX', 'CREATE INDEX HDR_AUDIT_LOG_SRC_IX ON HDR_AUDIT_LOG (SOURCE, HADER_ID)');
   ddl('HADER_PUNCHES_TIME_IX', 'CREATE INDEX HADER_PUNCHES_TIME_IX ON HADER_PUNCHES (PUNCH_TIME)');
   -- the punches taken lately (by when they were written): the HR punches table looks at the last minutes again,
   -- the Hader server's copy reads them in that order
@@ -1800,6 +1817,7 @@ USING (SELECT 'adms.auto_add' k, 'N' v FROM DUAL                  -- N: a new te
        UNION ALL SELECT 'adms.read_bio_on_punch', 'Y' FROM DUAL   -- ask a terminal for a person's data when it is missing
        UNION ALL SELECT 'devices.write', 'N' FROM DUAL            -- changes are sent to the terminals (starts off)
        UNION ALL SELECT 'traffic.keep_days', '3' FROM DUAL
+       UNION ALL SELECT 'audit.keep_days', '365' FROM DUAL        -- the audit log here (HDR_AUDIT_LOG)
        -- attendance rules (the same as Hader's)
        UNION ALL SELECT 'att.dup_punch_minutes', '1' FROM DUAL     -- punches closer than this count once
        UNION ALL SELECT 'att.no_in', 'incomplete' FROM DUAL        -- no check-in: incomplete / late / absent
