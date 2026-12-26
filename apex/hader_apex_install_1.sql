@@ -1395,6 +1395,8 @@ BEGIN
       UPDATED_AT  DATE           DEFAULT SYSDATE NOT NULL,
       CONSTRAINT HDR_ROLES_PK PRIMARY KEY (ROLE_NAME))]');
   col('HDR_USERS', 'HIDDEN', 'VARCHAR2(4000)');
+  -- 2.4.89: the program's account's e-mail, shown and changed on the account's page
+  col('HDR_USERS', 'EMAIL', 'VARCHAR2(120)');
   -- 2.4.86: the audit log: what is changed in APEX (SOURCE APEX: HDR_TRAIL and its triggers) and the program's own
   -- (SOURCE HADER, copied here by the Hader server). HADER_ID: the entry's number in the program (an entry of APEX
   -- has it once the program has copied it to its own log)
