@@ -1412,6 +1412,14 @@ BEGIN
       SOURCE    VARCHAR2(10)   DEFAULT 'APEX' NOT NULL,
       HADER_ID  NUMBER,
       CONSTRAINT HDR_AUDIT_LOG_PK PRIMARY KEY (AUDIT_ID))]');
+  -- 2.4.90: the Hader server's own health, written by it every minute (hader/server_health.py) for the page
+  -- "system health": the time it keeps, its database, disk and backups, each terminal's clock as last read
+  ddl('HDR_SERVER_HEALTH', q'[
+    CREATE TABLE HDR_SERVER_HEALTH (
+      SKEY       VARCHAR2(60)  NOT NULL,
+      SVALUE     VARCHAR2(4000),
+      UPDATED_AT DATE          DEFAULT SYSDATE NOT NULL,
+      CONSTRAINT HDR_SERVER_HEALTH_PK PRIMARY KEY (SKEY))]');
   ddl('HDR_AUDIT_LOG_IX', 'CREATE INDEX HDR_AUDIT_LOG_IX ON HDR_AUDIT_LOG (LOGGED_AT)');
   ddl('HDR_AUDIT_LOG_SRC_IX', 'CREATE INDEX HDR_AUDIT_LOG_SRC_IX ON HDR_AUDIT_LOG (SOURCE, HADER_ID)');
   ddl('HADER_PUNCHES_TIME_IX', 'CREATE INDEX HADER_PUNCHES_TIME_IX ON HADER_PUNCHES (PUNCH_TIME)');
