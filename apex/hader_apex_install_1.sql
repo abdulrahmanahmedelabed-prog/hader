@@ -1412,6 +1412,15 @@ BEGIN
       SOURCE    VARCHAR2(10)   DEFAULT 'APEX' NOT NULL,
       HADER_ID  NUMBER,
       CONSTRAINT HDR_AUDIT_LOG_PK PRIMARY KEY (AUDIT_ID))]');
+  -- 2.4.97: the application's own export file, chosen on its page 90: read once by the Hader server, which imports it
+  ddl('HDR_APP_FILES', q'[
+    CREATE TABLE HDR_APP_FILES (
+      FILE_ID    NUMBER         NOT NULL,
+      NAME       VARCHAR2(200),
+      CONTENT    BLOB,
+      CREATED_BY VARCHAR2(255),
+      CREATED_AT DATE           DEFAULT SYSDATE NOT NULL,
+      CONSTRAINT HDR_APP_FILES_PK PRIMARY KEY (FILE_ID))]');
   -- 2.4.90: the Hader server's own health, written by it every minute (hader/server_health.py) for the page
   -- "system health": the time it keeps, its database, disk and backups, each terminal's clock as last read
   ddl('HDR_SERVER_HEALTH', q'[
