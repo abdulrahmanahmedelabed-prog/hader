@@ -843,7 +843,7 @@ CREATE OR REPLACE PACKAGE HDR_CORE AS
   TYPE t_kv IS TABLE OF NVARCHAR2(4000) INDEX BY VARCHAR2(60);
 
   -- the Hader release these objects belong to: the APEX app warns when it is newer than them
-  c_version CONSTANT VARCHAR2(20) := '2.4.92';
+  c_version CONSTANT VARCHAR2(20) := '2.4.93';
 
   -- TRUE while a terminal's upload is stored: the change triggers stay quiet (the upload distributes
   -- what it changes itself and marks its own days)
@@ -1132,7 +1132,9 @@ CREATE OR REPLACE PACKAGE HDR_JOBS AS
 
   -- the punches not handed yet to the HR system's own punches table (hr_table.*), as the Hader program's
   -- live send did: ID = base + PUNCH_ID, numbers unknown to HR wait, a refused row never holds up the others
-  FUNCTION hr_table_push RETURN VARCHAR2;
+  -- p_job Y (the job, every minute): what the table refused is tried again once an hour only; N (the page's
+  -- button): now
+  FUNCTION hr_table_push (p_job IN VARCHAR2 DEFAULT 'N') RETURN VARCHAR2;
 
   -- the same work as a request, for APEX processes: SYNC / PUNCHES / EMPLOYEES / LEAVES / RECALC
   FUNCTION do_request (p_kind IN VARCHAR2, p_emp_code IN VARCHAR2 DEFAULT NULL, p_from IN DATE DEFAULT NULL,
